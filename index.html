@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nursing CBT</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:26rem;margin:auto;padding:1.25rem}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:.75rem;margin:.35rem 0;border-radius:6px;border:1px solid #889}
+button{background:#2447c6;color:#fff;border:0}
+</style>
+<h1>Nursing CBT</h1>
+<div id="auth">
+<input id="email" type="email" placeholder="Email" autocomplete="email">
+<input id="pass" type="password" placeholder="Password (at least 6 characters)">
+<button id="in">Log in</button>
+<button id="up">Create account</button>
+</div>
+<div id="home" hidden>
+<p id="who"></p>
+<p id="sub"></p>
+<button id="out">Log out</button>
+</div>
+<p id="msg" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient('https://vyrrblcwjzxhifybpapy.supabase.co', 'sb_publishable_g600ykvHEvDzeF3guLUGww_EsQMOTga');
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const login = () => ({ email: $('email').value.trim(), password: $('pass').value });
+
+$('up').onclick = async () => {
+  say('Please wait…');
+  const { data, error } = await db.auth.signUp(login());
+  say(error ? error.message : data.session ? '' : 'Check your email to confirm your account.');
+};
+$('in').onclick = async () => {
+  say('Please wait…');
+  const { error } = await db.auth.signInWithPassword(login());
+  say(error ? error.message : '');
+};
+$('out').onclick = () => db.auth.signOut();
+
+async function show(user) {
+  $('auth').hidden = !!user;
+  $('home').hidden = !user;
+  if (!user) return;
+  $('who').textContent = 'Logged in as ' + user.email;
+  const { data, error } = await db.from('subscriptions').select('expires_at').maybeSingle();
+  $('sub').textContent = error ? error.message
+    : data && new Date(data.expires_at) > new Date() ? 'Your subscription is active.'
+    : 'You have no active subscription yet.';
+}
+db.auth.onAuthStateChange((event, session) => setTimeout(() => show(session?.user), 0));
+</script>
